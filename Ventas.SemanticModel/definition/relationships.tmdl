@@ -1,0 +1,35 @@
+relationship AutoDetected_e58473c8-bd17-4665-a6f8-b7e82c7d3413
+	fromColumn: CuentasPorCobrar.ClienteID
+	toColumn: Clientes.ClienteID
+
+relationship AutoDetected_61e714a7-44fe-45b7-89a7-437450e6ec26
+	fromColumn: Ventas.ClienteID
+	toColumn: Clientes.ClienteID
+
+relationship Ventas_ProductoID_Productos_ProductoID
+	fromColumn: Ventas.ProductoID
+	toColumn: Productos.ProductoID
+
+relationship Inventario_ProductoID_Productos_ProductoID
+	fromColumn: Inventario.ProductoID
+	toColumn: Productos.ProductoID
+
+relationship Ventas_Fecha_Calendario_Fecha
+	fromColumn: Ventas.Fecha
+	toColumn: Calendario.Fecha
+
+relationship CuentasPorCobrar_FechaVencimiento_Calendario_Fecha
+	isActive: false
+	fromColumn: CuentasPorCobrar.FechaVencimiento
+	toColumn: Calendario.Fecha
+
+relationship Inventario_FechaCorte_Calendario_Fecha
+	isActive: false
+	fromColumn: Inventario.FechaCorte
+	toColumn: Calendario.Fecha
+
+relationship caa82330-f0c7-47f0-b782-7774f4217035
+	joinOnDateBehavior: datePartOnly
+	fromColumn: CuentasPorCobrar.FechaEmision
+	toColumn: LocalDateTable_280c9ab1-f52d-4242-ac43-f2c6c0be130c.Date
+

@@ -1,0 +1,41 @@
+/// Disconnected list of RFM segments used as the axis of the Customers page. Segment membership is calculated by the RFM measures.
+table 'RFM Segment'
+	lineageTag: 9709b535-7e53-458c-a804-6a776628eb55
+
+	column Segment
+		lineageTag: 35a2081a-8183-4ce3-8d52-9e8ee7b85117
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Segment]
+		sortByColumn: 'Segment Order'
+
+	column 'Segment Order'
+		isHidden
+		lineageTag: d7686f60-891b-49d0-9594-5e44e1843a15
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Segment Order]
+
+	column Definition
+		isHidden
+		lineageTag: 2b73d1bb-8b26-4302-a608-ef6208bd954f
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Definition]
+
+	partition 'RFM Segment' = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Segment", STRING,
+				    "Segment Order", INTEGER,
+				    "Definition", STRING,
+				    {
+				        { "Champions", 1, "Bought recently, buy often and spend the most (R ≥ 4 and avg F/M ≥ 4)" },
+				        { "Loyal", 2, "Recent enough, with above-average frequency and spend (R ≥ 3 and avg F/M ≥ 3)" },
+				        { "Potential", 3, "Recent buyers with low frequency or spend so far (R ≥ 3 and avg F/M < 3)" },
+				        { "At Risk", 4, "Valuable customers who have not bought recently (R ≤ 2 and avg F/M ≥ 3)" },
+				        { "Lost", 5, "Not recent and low frequency or spend (R ≤ 2 and avg F/M < 3)" }
+				    }
+				)
+

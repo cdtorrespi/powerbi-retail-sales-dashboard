@@ -1,0 +1,118 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/reportExtension/1.0.0/schema.json",
+  "name": "extension",
+  "entities": [
+    {
+      "name": "Medidas",
+      "measures": [
+        {
+          "name": "KPI Var Sales",
+          "dataType": "Text",
+          "expression": "VAR v = [Var Ventas vs AA %]\nRETURN IF ( ISBLANK ( v ), \"No PY data\", IF ( v >= 0, UNICHAR ( 9650 ) & \" \", UNICHAR ( 9660 ) & \" \" ) & FORMAT ( ABS ( v ), \"0.0%\", \"en-US\" ) & \" vs PY\" )",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Var Ventas vs AA %"
+              }
+            ]
+          },
+          "displayFolder": "Summary\\Labels",
+          "description": "Card footer: arrow and % change of Total Sales vs the same period of the prior year."
+        },
+        {
+          "name": "KPI Var Net Profit",
+          "dataType": "Text",
+          "expression": "VAR v = [Var Utilidad Neta vs AA %]\nRETURN IF ( ISBLANK ( v ), \"No PY data\", IF ( v >= 0, UNICHAR ( 9650 ) & \" \", UNICHAR ( 9660 ) & \" \" ) & FORMAT ( ABS ( v ), \"0.0%\", \"en-US\" ) & \" vs PY\" )",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Var Utilidad Neta vs AA %"
+              }
+            ]
+          },
+          "displayFolder": "Summary\\Labels",
+          "description": "Card footer: arrow and % change of Net Profit vs the same period of the prior year."
+        },
+        {
+          "name": "KPI Var Net Margin",
+          "dataType": "Text",
+          "expression": "VAR v = [Var Margen Neto vs AA pp]\nRETURN IF ( ISBLANK ( v ), \"No PY data\", IF ( v >= 0, UNICHAR ( 9650 ) & \" \", UNICHAR ( 9660 ) & \" \" ) & FORMAT ( ABS ( v ) * 100, \"0.0\", \"en-US\" ) & \" pts vs PY\" )",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Var Margen Neto vs AA pp"
+              }
+            ]
+          },
+          "displayFolder": "Summary\\Labels",
+          "description": "Card footer: arrow and change in percentage points of Net Margin % vs the same period of the prior year."
+        },
+        {
+          "name": "KPI Var AOV",
+          "dataType": "Text",
+          "expression": "VAR v = [Var Ticket vs AA %]\nRETURN IF ( ISBLANK ( v ), \"No PY data\", IF ( v >= 0, UNICHAR ( 9650 ) & \" \", UNICHAR ( 9660 ) & \" \" ) & FORMAT ( ABS ( v ), \"0.0%\", \"en-US\" ) & \" vs PY\" )",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Var Ticket vs AA %"
+              }
+            ]
+          },
+          "displayFolder": "Summary\\Labels",
+          "description": "Card footer: arrow and % change of Average Order Value vs the same period of the prior year."
+        },
+        {
+          "name": "Summary Subtitle",
+          "dataType": "Text",
+          "expression": "\"Year-to-date vs. the same period of the prior year (PY) \" & UNICHAR ( 183 ) & \" \" & [Periodo Comparación]",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Periodo Comparación"
+              }
+            ]
+          },
+          "displayFolder": "Summary\\Labels",
+          "description": "Header subtitle of the Summary page: year-to-date comparison period."
+        },
+        {
+          "name": "Sales (M)",
+          "dataType": "Double",
+          "expression": "[Ventas Totales]",
+          "formatString": "$#,0.00",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Ventas Totales"
+              }
+            ]
+          },
+          "displayFolder": "Summary",
+          "description": "Total Sales formatted for the monthly line chart (current period series)."
+        },
+        {
+          "name": "Prior Year Sales (M)",
+          "dataType": "Double",
+          "expression": "[Ventas Año Anterior]",
+          "formatString": "$#,0.00",
+          "references": {
+            "measures": [
+              {
+                "entity": "Medidas",
+                "name": "Ventas Año Anterior"
+              }
+            ]
+          },
+          "displayFolder": "Summary",
+          "description": "Sales of the same period of the prior year, for the dashed series of the monthly line chart."
+        }
+      ]
+    }
+  ]
+}

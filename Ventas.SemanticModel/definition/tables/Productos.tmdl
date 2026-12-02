@@ -1,0 +1,84 @@
+table Productos
+	lineageTag: 1abd7d30-e2b2-47d7-89d5-9d50c5e2ec89
+
+	column ProductoID
+		dataType: string
+		isHidden
+		lineageTag: 63b7611c-5996-424d-a48e-c7989c0042d2
+		summarizeBy: none
+		sourceColumn: ProductoID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Producto
+		dataType: string
+		lineageTag: 5da3b8a5-5333-4f2b-8077-47cccf9002d0
+		summarizeBy: none
+		sourceColumn: Producto
+
+		annotation SummarizationSetBy = Automatic
+
+	column Categoria
+		dataType: string
+		lineageTag: efb28803-60c0-4f8a-a46b-d45a95d374c4
+		summarizeBy: none
+		sourceColumn: Categoria
+
+		annotation SummarizationSetBy = Automatic
+
+	column CostoUnitario
+		dataType: int64
+		formatString: $#,##0
+		lineageTag: 507a09a2-7a95-42e7-9d16-aa543f2f046d
+		summarizeBy: none
+		sourceColumn: CostoUnitario
+
+		annotation SummarizationSetBy = Automatic
+
+	column PrecioLista
+		dataType: int64
+		formatString: $#,##0
+		lineageTag: f4192eb0-0fbd-4aa0-b0ed-29bbcfbdd06d
+		summarizeBy: none
+		sourceColumn: PrecioLista
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Inventory Status of the product, materialized from the [Inventory Status] measure so it can be used as an axis and sorted by urgency. ALLEXCEPT keeps it independent of the other calculated columns.
+	column 'Stock Status' = CALCULATE ( [Inventory Status], ALLEXCEPT ( Productos, Productos[ProductoID] ) )
+		dataType: string
+		lineageTag: 4ca4f17b-3683-4a2b-ab00-d5966d12b484
+		summarizeBy: none
+		sortByColumn: 'Status Order'
+
+	/// Urgency order of Stock Status: 1 Out of stock, 2 Reorder now, 3 Healthy, 4 Overstock.
+	column 'Status Order' = SWITCH ( CALCULATE ( [Inventory Status], ALLEXCEPT ( Productos, Productos[ProductoID] ) ), "Out of stock", 1, "Reorder now", 2, "Healthy", 3, "Overstock", 4, 5 )
+		dataType: int64
+		isHidden
+		lineageTag: acad848b-30e3-4d39-a01e-f69f6ec33a7e
+		summarizeBy: none
+
+	partition Productos = m
+		mode: import
+		source =
+				let
+				    Origen = Excel.Workbook(File.Contents("C:\Dashboards\Datos_Ejemplo_Plantilla_Dashboard.xlsx"), null, true),
+				    Productos_Table = Origen{[Item="Productos",Kind="Table"]}[Data],
+				    #"Tipo cambiado" = Table.TransformColumnTypes(Productos_Table,{{"ProductoID", type text}, {"Producto", type text}, {"Categoria", type text}, {"CostoUnitario", Int64.Type}, {"PrecioLista", Int64.Type}}),
+				    TraduccionProducto = [
+				        #"Tenis urbanos" = "Sneakers", #"Botín" = "Ankle Boot", #"Jeans slim" = "Slim Jeans", Chamarra = "Jacket",
+				        Mochila = "Backpack", #"Vestido casual" = "Casual Dress", #"Perfume 50ml" = "Perfume 50ml", Sudadera = "Hoodie",
+				        Sandalia = "Sandals", #"Kit skincare" = "Skincare Kit", #"Playera básica" = "Basic T-Shirt", Gorra = "Cap",
+				        #"Cinturón piel" = "Leather Belt", #"Lentes de sol" = "Sunglasses", #"Crema facial" = "Face Cream",
+				        #"Cojín decorativo" = "Throw Pillow", #"Lámpara de mesa" = "Table Lamp", #"Juego de toallas" = "Towel Set"
+				    ],
+				    TraduccionCategoria = [Ropa = "Apparel", Calzado = "Footwear", Accesorios = "Accessories", Belleza = "Beauty", Hogar = "Home"],
+				    #"Traducido al inglés" = Table.TransformColumns(#"Tipo cambiado", {
+				        {"Producto", each if _ = null then null else Record.FieldOrDefault(TraduccionProducto, _, _), type text},
+				        {"Categoria", each if _ = null then null else Record.FieldOrDefault(TraduccionCategoria, _, _), type text}
+				    })
+				in
+				    #"Traducido al inglés"
+
+	annotation PBI_ResultType = Table
+

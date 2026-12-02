@@ -1,0 +1,82 @@
+table CuentasPorCobrar
+	lineageTag: 3b39542a-66f9-4f44-b4a2-ead2516b9ae1
+
+	column Factura
+		dataType: string
+		lineageTag: f376a556-de60-4922-a7b5-0914791a00a4
+		summarizeBy: none
+		sourceColumn: Factura
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClienteID
+		dataType: string
+		isHidden
+		lineageTag: 5ac212d9-5ca3-4b76-97be-5cf7aa46728e
+		summarizeBy: none
+		sourceColumn: ClienteID
+
+		annotation SummarizationSetBy = Automatic
+
+	column FechaEmision
+		dataType: dateTime
+		formatString: mm/dd/yyyy
+		lineageTag: 62592c95-2b73-4d96-be02-96b17b7a912c
+		summarizeBy: none
+		sourceColumn: FechaEmision
+
+		variation Variation
+			isDefault
+			relationship: caa82330-f0c7-47f0-b782-7774f4217035
+			defaultHierarchy: LocalDateTable_280c9ab1-f52d-4242-ac43-f2c6c0be130c.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column FechaVencimiento
+		dataType: dateTime
+		formatString: mm/dd/yyyy
+		lineageTag: 6cffce8f-5871-4d5d-96a7-23ae9b0b2ebd
+		summarizeBy: none
+		sourceColumn: FechaVencimiento
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Monto
+		dataType: decimal
+		formatString: $#,##0
+		lineageTag: 081fea1f-c5d5-4df6-bd31-da2c3927e649
+		summarizeBy: sum
+		sourceColumn: Monto
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Pagado
+		dataType: decimal
+		formatString: $#,##0
+		lineageTag: 1c6eec00-10a1-42cb-ab08-456f644bd757
+		summarizeBy: sum
+		sourceColumn: Pagado
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition CuentasPorCobrar = m
+		mode: import
+		source =
+				let
+				    Origen = Excel.Workbook(File.Contents("C:\Dashboards\Datos_Ejemplo_Plantilla_Dashboard.xlsx"), null, true),
+				    CuentasPorCobrar_Table = Origen{[Item="CuentasPorCobrar",Kind="Table"]}[Data],
+				    #"Tipo cambiado" = Table.TransformColumnTypes(CuentasPorCobrar_Table,{{"Factura", type text}, {"ClienteID", type text}, {"FechaEmision", Int64.Type}, {"FechaVencimiento", Int64.Type}, {"Monto", Currency.Type}, {"Pagado", Currency.Type}}),
+				    #"Fechas serial a fecha" = Table.TransformColumns(#"Tipo cambiado", {{"FechaEmision", each if _ = null then null else Date.AddDays(#date(1899, 12, 30), _), type date}, {"FechaVencimiento", each if _ = null then null else Date.AddDays(#date(1899, 12, 30), _), type date}})
+				in
+				    #"Fechas serial a fecha"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,30 @@
+model Model
+	culture: es-ES
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["Clientes","Inventario","CuentasPorCobrar","Productos","Ventas","Calendario"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Clientes
+ref table Inventario
+ref table CuentasPorCobrar
+ref table Productos
+ref table Ventas
+ref table Calendario
+ref table Medidas
+ref table DateTableTemplate_89efc11f-b2b6-4bb4-9067-d177d39ec1d8
+ref table LocalDateTable_280c9ab1-f52d-4242-ac43-f2c6c0be130c
+ref table Metric
+ref table 'RFM Segment'
+ref table 'Inventory Status'
+
+ref cultureInfo es-ES
+

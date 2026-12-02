@@ -1,0 +1,91 @@
+/// Tabla de fechas contigua (un renglón por día) que cubre años completos desde la primera hasta la última fecha de Ventas.
+table Calendario
+	lineageTag: 82d0d273-86c7-4e33-8c11-38b9794890a0
+	dataCategory: Time
+
+	column Fecha
+		dataType: dateTime
+		isUnique
+		isKey
+		formatString: mm/dd/yyyy
+		lineageTag: 9d9f7496-99bf-48e6-8fa1-a1e82ce3fa3a
+		summarizeBy: none
+		sourceColumn: Fecha
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Año
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b26b931-377f-411e-80ab-6b59115e2ce0
+		summarizeBy: none
+		sourceColumn: Año
+
+	/// Número de mes (1-12). Se usa para ordenar 'Nombre del mes'.
+	column Mes
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 214f15f3-dc74-4682-8689-6e66be1ce92d
+		summarizeBy: none
+		sourceColumn: Mes
+
+	column 'Nombre del mes'
+		dataType: string
+		isHidden
+		lineageTag: f926af53-bbea-499f-84a1-3ba4dae7d2af
+		summarizeBy: none
+		sourceColumn: Nombre del mes
+		sortByColumn: Mes
+
+	column Trimestre
+		dataType: string
+		lineageTag: 15355479-1835-49f0-89dc-f6a27b964fee
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+	/// Periodo en formato AAAA-MM (ordena cronológicamente).
+	column Año-Mes
+		dataType: string
+		isHidden
+		lineageTag: 94de7410-c1b5-42f4-8161-8d0bd0fc0721
+		summarizeBy: none
+		sourceColumn: Año-Mes
+
+	/// Primer día del mes. Eje continuo de fechas para gráficas mensuales.
+	column 'Inicio de Mes'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 6d2a1378-2fc7-4c18-8e05-1a3320ff0d6f
+		summarizeBy: none
+		sourceColumn: Inicio de Mes
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Month label in English, e.g. Jan 2026 (generated with culture en-US). Sorted by Inicio de Mes.
+	column 'Month Label'
+		dataType: string
+		lineageTag: f72c29db-acce-4b10-ab4a-8929d332c3f6
+		summarizeBy: none
+		sourceColumn: Month Label
+		sortByColumn: 'Inicio de Mes'
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+				    FechasVentas = List.RemoveNulls(Ventas[Fecha]),
+				    Inicio = #date(Date.Year(List.Min(FechasVentas)), 1, 1),
+				    Fin = #date(Date.Year(List.Max(FechasVentas)), 12, 31),
+				    ListaFechas = List.Dates(Inicio, Duration.Days(Fin - Inicio) + 1, #duration(1, 0, 0, 0)),
+				    Tabla = Table.FromList(ListaFechas, Splitter.SplitByNothing(), type table [Fecha = date]),
+				    Anio = Table.AddColumn(Tabla, "Año", each Date.Year([Fecha]), Int64.Type),
+				    Mes = Table.AddColumn(Anio, "Mes", each Date.Month([Fecha]), Int64.Type),
+				    NombreMes = Table.AddColumn(Mes, "Nombre del mes", each Text.Proper(Date.MonthName([Fecha], "es-MX")), type text),
+				    Trimestre = Table.AddColumn(NombreMes, "Trimestre", each "T" & Text.From(Date.QuarterOfYear([Fecha])), type text),
+				    AnioMes = Table.AddColumn(Trimestre, "Año-Mes", each Text.From(Date.Year([Fecha])) & "-" & Text.PadStart(Text.From(Date.Month([Fecha])), 2, "0"), type text),
+				    InicioMes = Table.AddColumn(AnioMes, "Inicio de Mes", each Date.StartOfMonth([Fecha]), type date),
+				    #"Added Month Label" = Table.AddColumn(InicioMes, "Month Label", each Date.ToText([Inicio de Mes], [Format = "MMM yyyy", Culture = "en-US"]), type text)
+				in
+				    #"Added Month Label"
+

@@ -1,0 +1,58 @@
+table Clientes
+	lineageTag: 08ace3f3-ecf9-4b7f-b7d9-9ab11c571dc9
+
+	column ClienteID
+		dataType: string
+		isHidden
+		lineageTag: 99f110ab-c24a-4707-bfe9-5b674f2c4ada
+		summarizeBy: none
+		sourceColumn: ClienteID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cliente
+		dataType: string
+		lineageTag: 7f005939-4c60-431e-9e25-3dd798b2e8f6
+		summarizeBy: none
+		sourceColumn: Cliente
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ciudad
+		dataType: string
+		lineageTag: 7f824a1f-5aa5-4687-86a2-8a7788bd87e6
+		summarizeBy: none
+		sourceColumn: Ciudad
+
+		annotation SummarizationSetBy = Automatic
+
+	column Tipo
+		dataType: string
+		lineageTag: 7820e5be-3565-489c-aa84-f199ca41136f
+		summarizeBy: none
+		sourceColumn: Tipo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Customer name for display. When several customers share a name, the ClienteID is appended, e.g. 'Ana Cruz (C032)', so each customer stays a separate row.
+	column Customer =
+			VAR SameName = CALCULATE ( COUNTROWS ( Clientes ), ALLEXCEPT ( Clientes, Clientes[Cliente] ) )
+			RETURN IF ( SameName > 1, Clientes[Cliente] & " (" & Clientes[ClienteID] & ")", Clientes[Cliente] )
+		dataType: string
+		lineageTag: c3a2fa46-a7e3-4ba2-9cdd-80b984aced0f
+		summarizeBy: none
+
+	partition Clientes = m
+		mode: import
+		source =
+				let
+				    Origen = Excel.Workbook(File.Contents("C:\Dashboards\Datos_Ejemplo_Plantilla_Dashboard.xlsx"), null, true),
+				    Clientes_Table = Origen{[Item="Clientes",Kind="Table"]}[Data],
+				    #"Tipo cambiado" = Table.TransformColumnTypes(Clientes_Table,{{"ClienteID", type text}, {"Cliente", type text}, {"Ciudad", type text}, {"Tipo", type text}}),
+				    TraduccionTipo = [Consumidor = "Consumer", Mayorista = "Wholesale"],
+				    #"Traducido al inglés" = Table.TransformColumns(#"Tipo cambiado", {{"Tipo", each if _ = null then null else Record.FieldOrDefault(TraduccionTipo, _, _), type text}})
+				in
+				    #"Traducido al inglés"
+
+	annotation PBI_ResultType = Table
+

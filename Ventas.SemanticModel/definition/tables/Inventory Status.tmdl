@@ -1,0 +1,40 @@
+/// Disconnected list of inventory statuses in urgency order, with the bar color for each. Used as the axis of the Products by Status chart.
+table 'Inventory Status'
+	lineageTag: 98cb660f-388d-4155-b3ae-3243db617243
+
+	column Status
+		lineageTag: 9ff22623-4c5a-451c-bdc3-1997a028351b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Status]
+		sortByColumn: 'Status Order'
+
+	column 'Status Order'
+		isHidden
+		lineageTag: e516efac-ca54-4680-8f39-4c9348538513
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Status Order]
+
+	column Color
+		isHidden
+		lineageTag: 15b3db31-a774-4a6b-b5f7-a495695a9f39
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Color]
+
+	partition 'Inventory Status' = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Status", STRING,
+				    "Status Order", INTEGER,
+				    "Color", STRING,
+				    {
+				        { "Out of stock", 1, "#B91C1C" },
+				        { "Reorder now", 2, "#B91C1C" },
+				        { "Healthy", 3, "#15803D" },
+				        { "Overstock", 4, "#64748B" }
+				    }
+				)
+

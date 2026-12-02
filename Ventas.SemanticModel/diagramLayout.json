@@ -1,0 +1,152 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 902.6969214478404,
+            "y": 44.599973444473164
+          },
+          "nodeIndex": "Clientes",
+          "nodeLineageTag": "08ace3f3-ecf9-4b7f-b7d9-9ab11c571dc9",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1186.9169556403094,
+            "y": 38.465486515634325
+          },
+          "nodeIndex": "CuentasPorCobrar",
+          "nodeLineageTag": "3b39542a-66f9-4f44-b4a2-ead2516b9ae1",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334.20565537484072,
+            "y": -11.239210225354441
+          },
+          "nodeIndex": "Inventario",
+          "nodeLineageTag": "dd15a8a2-e780-4758-8731-245b8fb8274b",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": -31.423652023945692
+          },
+          "nodeIndex": "Productos",
+          "nodeLineageTag": "1abd7d30-e2b2-47d7-89d5-9d50c5e2ec89",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 618.45964824049145,
+            "y": -50.000000000000014
+          },
+          "nodeIndex": "Ventas",
+          "nodeLineageTag": "ef22a3a7-e9d5-4770-9a1c-7f87200cd603",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1420.9169556403094,
+            "y": 44.232743257817162
+          },
+          "nodeIndex": "Calendario",
+          "nodeLineageTag": "82d0d273-86c7-4e33-8c11-38b9794890a0",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1654.9169556403094,
+            "y": 59.116371628908581
+          },
+          "nodeIndex": "Medidas",
+          "nodeLineageTag": "892452f9-f35c-4545-8b1d-56b13069a4e3",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1888.9169556403094,
+            "y": 83.116371628908581
+          },
+          "nodeIndex": "Metric",
+          "nodeLineageTag": "e8d183d9-6e92-4698-9db8-7a49a7da29f4",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2122.9169556403094,
+            "y": 83.116371628908581
+          },
+          "nodeIndex": "RFM Segment",
+          "nodeLineageTag": "9709b535-7e53-458c-a804-6a776628eb55",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2356.9169556403094,
+            "y": 83.116371628908581
+          },
+          "nodeIndex": "Inventory Status",
+          "nodeLineageTag": "98cb660f-388d-4155-b3ae-3243db617243",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "Todas las tablas",
+      "zoomValue": 40.314975531313,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas las tablas",
+  "defaultDiagram": "Todas las tablas"
+}

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/report/3.4.0/schema.json",
+  "themeCollection": {
+    "baseTheme": {
+      "name": "Fluent2-CY26SU11",
+      "reportVersionAtImport": {
+        "visual": "2.15.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "SharedResources"
+    },
+    "customTheme": {
+      "name": "NovaStore-05a0f2051f.json",
+      "reportVersionAtImport": {
+        "visual": "2.15.0",
+        "report": "3.4.0",
+        "page": "2.3.1"
+      },
+      "type": "RegisteredResources"
+    }
+  },
+  "objects": {
+    "section": [
+      {
+        "properties": {
+          "verticalAlignment": {
+            "expr": {
+              "Literal": {
+                "Value": "'Top'"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "resourcePackages": [
+    {
+      "name": "SharedResources",
+      "type": "SharedResources",
+      "items": [
+        {
+          "name": "Fluent2-CY26SU11",
+          "path": "BaseThemes/Fluent2-CY26SU11.json",
+          "type": "BaseTheme"
+        }
+      ]
+    },
+    {
+      "name": "RegisteredResources",
+      "type": "RegisteredResources",
+      "items": [
+        {
+          "name": "nav-customers-active.svg",
+          "path": "nav-customers-active.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-customers-idle.svg",
+          "path": "nav-customers-idle.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-inventory-active.svg",
+          "path": "nav-inventory-active.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-inventory-idle.svg",
+          "path": "nav-inventory-idle.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-products-active.svg",
+          "path": "nav-products-active.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-products-idle.svg",
+          "path": "nav-products-idle.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-summary-active.svg",
+          "path": "nav-summary-active.svg",
+          "type": "Image"
+        },
+        {
+          "name": "nav-summary-idle.svg",
+          "path": "nav-summary-idle.svg",
+          "type": "Image"
+        },
+        {
+          "name": "NovaStore-05a0f2051f.json",
+          "path": "NovaStore-05a0f2051f.json",
+          "type": "CustomTheme"
+        },
+        {
+          "name": "reset-filters.svg",
+          "path": "reset-filters.svg",
+          "type": "Image"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "useStylableVisualContainerHeader": true,
+    "exportDataMode": "AllowSummarized",
+    "defaultDrillFilterOtherVisuals": true,
+    "allowChangeFilterTypes": true,
+    "useEnhancedTooltips": true,
+    "useDefaultAggregateDisplayName": true,
+    "queryLimitOption": "None",
+    "customMemoryLimit": "1048576",
+    "customTimeoutLimit": "225",
+    "locale": "en-US"
+  },
+  "linguisticSchemaSyncVersion": 2
+}

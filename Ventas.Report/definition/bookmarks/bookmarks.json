@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmarksMetadata/1.0.0/schema.json",
+  "items": [
+    {
+      "name": "ResetFiltersGroup",
+      "displayName": "Reset filters",
+      "children": [
+        "Bookmark5018459221ffe0b7e227",
+        "Bookmark97027432fed3d0af3172",
+        "Bookmarkcfeddbfda287fb263efe",
+        "Bookmarkb468bf98c1c29f5c4f39"
+      ]
+    }
+  ]
+}

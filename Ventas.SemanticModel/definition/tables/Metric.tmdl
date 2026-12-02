@@ -1,0 +1,44 @@
+table Metric
+	lineageTag: e8d183d9-6e92-4698-9db8-7a49a7da29f4
+
+	column 'Metric Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8a9a826e-b8da-4b0e-9b4b-f02b760beb88
+		summarizeBy: sum
+		sourceColumn: [Value3]
+
+	column 'Metric Fields'
+		dataType: string
+		isHidden
+		lineageTag: fed236a4-4565-4c9e-b2f5-1e7d87cb4826
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	column Metric
+		dataType: string
+		lineageTag: 818e2b9d-1b14-4dd0-991b-635b688264f9
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Metric Fields'
+
+	partition Metric = calculated
+		mode: import
+		source =
+				{
+				    ("Sales", NAMEOF('Medidas'[Ventas Totales]), 0),
+				    ("Profit", NAMEOF('Medidas'[Utilidad Bruta]), 1),
+				    ("Units", NAMEOF('Medidas'[Unidades]), 2)
+				}
+

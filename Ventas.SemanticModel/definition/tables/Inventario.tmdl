@@ -1,0 +1,57 @@
+table Inventario
+	lineageTag: dd15a8a2-e780-4758-8731-245b8fb8274b
+
+	column ProductoID
+		dataType: string
+		isHidden
+		lineageTag: 77e02072-5218-42e3-a5af-22c59228b987
+		summarizeBy: none
+		sourceColumn: ProductoID
+
+		annotation SummarizationSetBy = Automatic
+
+	column FechaCorte
+		dataType: dateTime
+		isHidden
+		formatString: mm/dd/yyyy
+		lineageTag: 9b48dbc4-1a3e-4a62-8c1e-477d9071649d
+		summarizeBy: none
+		sourceColumn: FechaCorte
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Existencia
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a07875da-08e4-4e48-8482-b1e47459d28d
+		summarizeBy: none
+		sourceColumn: Existencia
+
+		annotation SummarizationSetBy = Automatic
+
+	column StockMinimo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5b3fca12-a481-46b9-9831-03ef30dc8c59
+		summarizeBy: none
+		sourceColumn: StockMinimo
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Inventario = m
+		mode: import
+		source =
+				let
+				    Origen = Excel.Workbook(File.Contents("C:\Dashboards\Datos_Ejemplo_Plantilla_Dashboard.xlsx"), null, true),
+				    Inventario_Table = Origen{[Item="Inventario",Kind="Table"]}[Data],
+				    #"Tipo cambiado" = Table.TransformColumnTypes(Inventario_Table,{{"ProductoID", type text}, {"FechaCorte", Int64.Type}, {"Existencia", Int64.Type}, {"StockMinimo", Int64.Type}}),
+				    #"Fecha serial a fecha" = Table.TransformColumns(#"Tipo cambiado", {{"FechaCorte", each if _ = null then null else Date.AddDays(#date(1899, 12, 30), _), type date}})
+				in
+				    #"Fecha serial a fecha"
+
+	annotation PBI_ResultType = Table
+

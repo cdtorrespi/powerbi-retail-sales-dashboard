@@ -1,0 +1,991 @@
+/// Tabla contenedora de las medidas del modelo (no contiene datos).
+table Medidas
+	lineageTag: 892452f9-f35c-4545-8b1d-56b13069a4e3
+
+	/// Importe vendido: suma de Cantidad × PrecioUnitario por renglón de Ventas. No descuenta la comisión del canal.
+	measure 'Ventas Totales' = SUMX ( Ventas, Ventas[Cantidad] * Ventas[PrecioUnitario] )
+		displayFolder: Ventas
+		lineageTag: 960bba4c-7d1e-4a81-b27e-b23694df3499
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Costo de lo vendido: suma de Cantidad × CostoUnitario (costo registrado en la venta).
+	measure 'Costo Total' = SUMX ( Ventas, Ventas[Cantidad] * Ventas[CostoUnitario] )
+		displayFolder: Ventas
+		lineageTag: 5f642dba-adca-4ad1-bdb9-05362e9e505c
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Ventas Totales menos Costo Total. No resta la comisión del canal.
+	measure 'Utilidad Bruta' = [Ventas Totales] - [Costo Total]
+		displayFolder: Rentabilidad
+		lineageTag: d7eb40ab-224d-4cc5-b5e1-eb14c6ae689b
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Utilidad Bruta como porcentaje de Ventas Totales.
+	measure 'Margen %' = DIVIDE ( [Utilidad Bruta], [Ventas Totales] )
+		formatString: 0.00%
+		displayFolder: Rentabilidad
+		lineageTag: 8551207f-c3c5-4ca9-a9ab-a16715b7043d
+
+	/// Importe promedio por venta: Ventas Totales entre el número de folios distintos.
+	measure 'Ticket Promedio' = DIVIDE ( [Ventas Totales], DISTINCTCOUNT ( Ventas[Folio] ) )
+		displayFolder: Ventas
+		lineageTag: 75dea7ce-955d-4f4d-880b-8ddff08cdc3d
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Piezas vendidas (suma de Ventas[Cantidad]).
+	measure Unidades = SUM ( Ventas[Cantidad] )
+		formatString: #,##0
+		displayFolder: Ventas
+		lineageTag: a31cabe2-c8b5-41e2-b072-7464671d7341
+
+	/// Número de folios de venta distintos.
+	measure 'Número de Pedidos' = DISTINCTCOUNT ( Ventas[Folio] )
+		formatString: #,##0
+		displayFolder: Ventas
+		lineageTag: 9f3fd02a-b751-4787-a98c-192049392f71
+
+	/// Importe de comisiones pagadas al canal de venta (suma de Ventas[ComisionCanal]).
+	measure 'Comisiones de Canal' = SUM ( Ventas[ComisionCanal] )
+		displayFolder: Rentabilidad
+		lineageTag: a629a3d1-1008-4f8f-97e9-6f563a0543bd
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Utilidad Bruta menos Comisiones de Canal.
+	measure 'Utilidad Neta' = [Utilidad Bruta] - [Comisiones de Canal]
+		displayFolder: Rentabilidad
+		lineageTag: d248647f-44e2-4e8e-9f62-10044bdf290f
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Utilidad Neta como porcentaje de Ventas Totales.
+	measure 'Margen Neto %' = DIVIDE ( [Utilidad Neta], [Ventas Totales] )
+		formatString: 0.00%
+		displayFolder: Rentabilidad
+		lineageTag: 5128d50b-89d7-4ce1-a7a4-a1c1e794275b
+
+	/// Ventas Totales del mismo periodo del año anterior. Solo considera fechas hasta la última venta registrada, para que un año en curso se compare contra los mismos días del año previo.
+	measure 'Ventas Año Anterior' =
+			VAR UltimaFechaVenta =
+			    CALCULATE ( MAX ( Ventas[Fecha] ), REMOVEFILTERS () )
+			VAR FechasConDatos =
+			    FILTER ( VALUES ( Calendario[Fecha] ), Calendario[Fecha] <= UltimaFechaVenta )
+			RETURN
+			    CALCULATE ( [Ventas Totales], SAMEPERIODLASTYEAR ( FechasConDatos ) )
+		displayFolder: Comparativos
+		lineageTag: 18430c36-3edc-4099-a6c5-2ecf66c7492c
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Variación porcentual de Ventas Totales contra Ventas Año Anterior (AA = año anterior). Vacío cuando no hay año anterior con datos.
+	measure 'Crecimiento vs AA %' =
+			VAR VentasAA = [Ventas Año Anterior]
+			RETURN
+			    DIVIDE ( [Ventas Totales] - VentasAA, VentasAA )
+		formatString: 0.00%
+		displayFolder: Comparativos
+		lineageTag: 2ed10e1a-c813-4e9f-b6c5-1d84a6fd9df1
+
+	/// Variación de Ventas Totales del último año con datos en la selección (de enero a la última fecha con ventas) contra el mismo periodo del año anterior. Vacío si no hay año anterior.
+	measure 'Var Ventas vs AA %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Ventas Totales], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Ventas Totales], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Indicadores
+		lineageTag: f347f406-351a-4742-bdfa-1a6e7af08725
+
+	/// Variación de Utilidad Neta del último año con datos (enero a última venta) contra el mismo periodo del año anterior.
+	measure 'Var Utilidad Neta vs AA %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Utilidad Neta], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Utilidad Neta], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Indicadores
+		lineageTag: a7598d16-a650-4f69-a0d4-e9af94b88b4b
+
+	/// Variación del Ticket Promedio del último año con datos (enero a última venta) contra el mismo periodo del año anterior.
+	measure 'Var Ticket vs AA %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Ticket Promedio], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Ticket Promedio], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Indicadores
+		lineageTag: c7402d50-7da0-415d-ab95-9f213b37b52e
+
+	/// Diferencia en puntos porcentuales (pp) del Margen Neto % del último año con datos (enero a última venta) contra el mismo periodo del año anterior.
+	measure 'Var Margen Neto vs AA pp' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Margen Neto %], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Margen Neto %], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), Actual - Anterior )
+		formatString: 0.0%
+		displayFolder: Indicadores
+		lineageTag: 6e25995b-d10e-4033-9f58-10a0ef3e1c50
+
+	/// Comparison period text for the KPI cards, e.g. 'Jan–Oct 2026'. (Texto del periodo comparado.)
+	measure 'Periodo Comparación' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ), "Jan–" & FORMAT ( UltimaFecha, "mmm", "en-US" ) & " " & YEAR ( UltimaFecha ) )
+		displayFolder: Indicadores
+		lineageTag: 9b10d4a4-fa34-467a-9bb1-f30f8a40027d
+
+	/// Variación de ventas con flecha para la tarjeta.
+	measure 'Texto Var Ventas' =
+			VAR v = [Var Ventas vs AA %]
+			RETURN
+			    IF ( ISBLANK ( v ), "No prior-year data", IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs prior year · " & [Periodo Comparación] )
+		displayFolder: Indicadores
+		lineageTag: b3a122af-e73d-48c4-b8a4-66aabfc03cc5
+
+	/// Variación de utilidad neta con flecha para la tarjeta.
+	measure 'Texto Var Utilidad Neta' =
+			VAR v = [Var Utilidad Neta vs AA %]
+			RETURN
+			    IF ( ISBLANK ( v ), "No prior-year data", IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs prior year · " & [Periodo Comparación] )
+		displayFolder: Indicadores
+		lineageTag: e55a35e8-9870-4697-be65-411b2835a4ba
+
+	/// Variación del ticket promedio con flecha para la tarjeta.
+	measure 'Texto Var Ticket' =
+			VAR v = [Var Ticket vs AA %]
+			RETURN
+			    IF ( ISBLANK ( v ), "No prior-year data", IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs prior year · " & [Periodo Comparación] )
+		displayFolder: Indicadores
+		lineageTag: 80bee937-f208-479c-a8d2-018fc5be7071
+
+	/// Variación del margen neto en puntos porcentuales (pp) con flecha para la tarjeta.
+	measure 'Texto Var Margen Neto' =
+			VAR v = [Var Margen Neto vs AA pp]
+			RETURN
+			    IF ( ISBLANK ( v ), "No prior-year data", IF ( v >= 0, "▲ ", "▼ " ) & FORMAT ( ABS ( v ) * 100, "0.0", "en-US" ) & " pts vs prior year · " & [Periodo Comparación] )
+		displayFolder: Indicadores
+		lineageTag: 35ad3572-f62c-4a09-84a0-431b6163acf9
+
+	/// Color de barra por canal: azul marino para el canal con más ventas en la selección, gris azulado para los demás.
+	measure 'Color Canal' =
+			VAR Maximo = MAXX ( ALLSELECTED ( Ventas[Canal] ), [Ventas Totales] )
+			RETURN
+			    IF ( [Ventas Totales] = Maximo, "#1F2A44", "#8A9BB4" )
+		displayFolder: Formato
+		lineageTag: 6fa930cc-df00-4647-8eed-87e4755afd78
+
+	/// Color de la etiqueta de margen: verde si Margen % es mayor a 47%, gris si no.
+	measure 'Color Margen' = IF ( [Margen %] > 0.47, "#1F6F5C", "#8A94A6" )
+		displayFolder: Formato
+		lineageTag: 0f3c9a1f-0652-4c5b-be76-936c1a59c308
+
+	/// Number of distinct products with at least one sale in the current filter context.
+	measure 'Active Products' = CALCULATE ( DISTINCTCOUNT ( Ventas[ProductoID] ) )
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 521d07a0-314a-4bd0-8d08-5f953a0386f1
+
+	/// Total Sales divided by units sold.
+	measure 'Average Selling Price' = DIVIDE ( [Ventas Totales], [Unidades] )
+		formatString: $#,0.00
+		displayFolder: Products
+		lineageTag: 8f22b9f7-41e8-4e58-87aa-85927262370d
+
+	/// Units sold, year to last sale date vs the same period of the prior year.
+	measure 'Var Units vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Unidades], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Unidades], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: 1f15012c-8199-4ca9-8ef6-7702245fb0f3
+
+	/// Active products, year to last sale date vs the same period of the prior year.
+	measure 'Var Active Products vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Active Products], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Active Products], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: e8b80d2c-ba17-4c9c-a2ce-e69fafb9bb23
+
+	/// Average selling price, year to last sale date vs the same period of the prior year.
+	measure 'Var ASP vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Average Selling Price], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Average Selling Price], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: 3668c809-56d3-4ca7-a718-30108e942c54
+
+	/// Gross margin %, year to last sale date minus the same period of the prior year (percentage points as a decimal).
+	measure 'Var Gross Margin vs PY pp' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Margen %], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Margen %], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), Actual - Anterior )
+		formatString: 0.0%
+		displayFolder: Products
+		lineageTag: 7d5cdf51-83ee-43d1-8c30-167a07163e53
+
+	/// Card footer: arrow and % change of Units Sold vs the same period of the prior year (from Var Units vs PY %).
+	measure 'Text Var Units' =
+			VAR v = [Var Units vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Products\Labels
+		lineageTag: 9da0d62c-00f0-4789-8b38-cb0577255e69
+
+	/// Card footer: arrow and % change of Active Products vs the same period of the prior year.
+	measure 'Text Var Active Products' =
+			VAR v = [Var Active Products vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Products\Labels
+		lineageTag: 12b060b8-0676-475d-be6b-e1672b7deb87
+
+	/// Card footer: arrow and % change of Average Selling Price vs the same period of the prior year.
+	measure 'Text Var ASP' =
+			VAR v = [Var ASP vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Products\Labels
+		lineageTag: 1887c38b-044b-43b3-b7f4-872a75223ccc
+
+	/// Card footer: arrow and change in percentage points of Gross Margin % vs the same period of the prior year.
+	measure 'Text Var Gross Margin' =
+			VAR v = [Var Gross Margin vs PY pp]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ) * 100, "0.0", "en-US" ) & " pts vs PY" )
+		displayFolder: Products\Labels
+		lineageTag: aa6a8a01-3d60-4cb7-af5c-bc1996a3aaac
+
+	/// Value of the metric picked in the Metric field parameter (Total Sales, Gross Profit or Units).
+	measure 'Metric Value' = SWITCH ( SELECTEDVALUE ( Metric[Metric Order], 0 ), 0, [Ventas Totales], 1, [Utilidad Bruta], 2, [Unidades] )
+		displayFolder: Products
+		lineageTag: 0be94605-965e-4792-bb95-e6f610693b9f
+
+		formatStringDefinition = IF ( SELECTEDVALUE ( Metric[Metric Order], 0 ) = 2, "#,0", VAR v = ABS ( SELECTEDMEASURE () ) RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" ) )
+
+	/// Name of the metric picked in the Metric selector (Total Sales, Gross Profit or Units); used in dynamic titles.
+	measure 'Metric Name' = SWITCH ( SELECTEDVALUE ( Metric[Metric Order], 0 ), 0, "Total Sales", 1, "Gross Profit", 2, "Units" )
+		displayFolder: Products\Labels
+		lineageTag: 562eaee2-26ec-4a9a-bb15-f503c5bc38e2
+
+	/// Running share of the selected metric across products sorted from largest to smallest, within the current selection.
+	measure 'Pareto Cumulative %' =
+			VAR Cur = [Metric Value]
+			VAR Tbl = ADDCOLUMNS ( ALLSELECTED ( Productos ), "@v", [Metric Value] )
+			VAR Total = SUMX ( Tbl, [@v] )
+			VAR Cum = SUMX ( FILTER ( Tbl, [@v] >= Cur ), [@v] )
+			RETURN
+			    IF ( NOT ISBLANK ( Cur ), DIVIDE ( Cum, Total ) )
+		formatString: 0%
+		displayFolder: Products
+		lineageTag: 58eac368-0853-4280-8800-56c048b20647
+
+	/// A = products making the first 80% of the selected metric, B = next 15%, C = last 5% (by the share accumulated before each product).
+	measure 'ABC Class' =
+			VAR Cur = [Metric Value]
+			VAR Tbl = ADDCOLUMNS ( ALLSELECTED ( Productos ), "@v", [Metric Value] )
+			VAR Total = SUMX ( Tbl, [@v] )
+			VAR PrevShare = DIVIDE ( SUMX ( FILTER ( Tbl, [@v] > Cur ), [@v] ), Total )
+			RETURN
+			    IF ( ISBLANK ( Cur ) || Cur = 0, BLANK (), IF ( PrevShare < 0.80, "A", IF ( PrevShare < 0.95, "B", "C" ) ) )
+		displayFolder: Products
+		lineageTag: 4cebe881-2d6f-44af-864d-7515bb97b059
+
+	/// Number of products (class A) that make up 80% of the selected metric.
+	measure 'Products to 80%' =
+			VAR Tbl = ADDCOLUMNS ( ALLSELECTED ( Productos ), "@v", [Metric Value] )
+			VAR Total = SUMX ( Tbl, [@v] )
+			VAR WithPrev =
+			    ADDCOLUMNS ( Tbl, "@prev", VAR ThisV = [@v] RETURN DIVIDE ( SUMX ( FILTER ( Tbl, [@v] > ThisV ), [@v] ), Total ) )
+			RETURN
+			    COUNTROWS ( FILTER ( WithPrev, NOT ISBLANK ( [@v] ) && [@v] <> 0 && [@prev] < 0.80 ) )
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 98da51be-b284-47b7-b55a-9fe9067ae605
+
+	/// Products with a non-zero value of the selected metric in the current selection; denominator of the Pareto subtitle.
+	measure 'Products with Sales' = COUNTROWS ( FILTER ( ADDCOLUMNS ( ALLSELECTED ( Productos ), "@v", [Metric Value] ), NOT ISBLANK ( [@v] ) && [@v] <> 0 ) )
+		formatString: #,0
+		displayFolder: Products
+		lineageTag: 39c6df6b-952e-48ab-b69b-f91dfab97001
+
+	/// Dynamic subtitle of the Pareto chart: how many products make up 80% of the selected metric.
+	measure 'Pareto Subtitle' = FORMAT ( [Products to 80%], "#,0" ) & " of " & FORMAT ( [Products with Sales], "#,0" ) & " products make 80% of " & LOWER ( [Metric Name] )
+		displayFolder: Products\Labels
+		lineageTag: a768a7c7-385e-4863-9e68-38f7e3e65a31
+
+	/// Dynamic title of the category chart, following the Metric selector.
+	measure 'Title Metric by Category' = [Metric Name] & " by Category"
+		displayFolder: Products\Labels
+		lineageTag: d9b3ec3f-ac05-42d6-8da4-1102acbd92bf
+
+	/// Dynamic title of the Pareto chart, following the Metric selector.
+	measure 'Title Pareto' = "Pareto of Products by " & [Metric Name]
+		displayFolder: Products\Labels
+		lineageTag: f7682a78-ca58-4dce-b013-9fac12f1eb85
+
+	/// Header subtitle of the Products page: comparison period vs the same period of the prior year.
+	measure 'Products Subtitle' = [Periodo Comparación] & " vs. the same period of the prior year (PY)"
+		displayFolder: Products\Labels
+		lineageTag: 72dfda0e-3375-43a5-9eb3-9fdfb614e4ba
+
+	/// Constant 80% guide drawn as a dashed line on the Pareto chart (only for products with a value).
+	measure 'Pareto 80% Line' = IF ( NOT ISBLANK ( [Metric Value] ) && [Metric Value] <> 0, 0.8 )
+		formatString: 0%
+		displayFolder: Products
+		lineageTag: 44f9c008-d6f7-49ac-a656-6e6abedf44ea
+
+	/// Number of distinct customers with at least one sale in the current filter context.
+	measure 'Active Customers' = DISTINCTCOUNT ( Ventas[ClienteID] )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: e6e721c2-5ad6-42e5-bbdc-09bad5097b44
+
+	/// Customers active in the current context whose first purchase ever (any channel, any product) falls inside the dates in context. Data starts Jan 2025, so every customer counts as new in 2025.
+	measure 'New Customers' =
+			VAR PeriodStart = MIN ( Calendario[Fecha] )
+			VAR PeriodEnd = MAX ( Calendario[Fecha] )
+			RETURN
+			    IF (
+			        [Active Customers] > 0,
+			        COUNTROWS (
+			            FILTER (
+			                VALUES ( Ventas[ClienteID] ),
+			                VAR FirstPurchase = CALCULATE ( MIN ( Ventas[Fecha] ), ALLEXCEPT ( Ventas, Ventas[ClienteID] ) )
+			                RETURN FirstPurchase >= PeriodStart && FirstPurchase <= PeriodEnd
+			            )
+			        ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: ecf048ad-217c-4eb6-b88f-57163fbac487
+
+	/// Share of active customers with two or more distinct orders (Folio) in the current filter context.
+	measure 'Repeat Purchase Rate' =
+			DIVIDE (
+			    COUNTROWS ( FILTER ( VALUES ( Ventas[ClienteID] ), CALCULATE ( DISTINCTCOUNT ( Ventas[Folio] ) ) >= 2 ) ),
+			    [Active Customers]
+			)
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: 49797ac5-0937-472b-8ff2-0736207f0bf4
+
+	/// Total Sales divided by Active Customers.
+	measure 'Average Revenue per Customer' = DIVIDE ( [Ventas Totales], [Active Customers] )
+		displayFolder: Customers
+		lineageTag: 40d18ec6-4fd5-497f-924e-06ecc3ea9fd3
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Active customers, year to last sale date vs the same period of the prior year.
+	measure 'Var Active Customers vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Active Customers], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Active Customers], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: f0c5e7d6-a586-474e-9362-000b00cad36e
+
+	/// New customers, year to last sale date vs the same period of the prior year. Blank when the prior period had no new customers.
+	measure 'Var New Customers vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [New Customers], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [New Customers], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ) && Anterior <> 0, DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: d2de5b88-4a07-43a1-8804-e80fe3240c38
+
+	/// Repeat Purchase Rate, year to last sale date minus the same period of the prior year (percentage points as a decimal).
+	measure 'Var Repeat Rate vs PY pp' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Repeat Purchase Rate], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Repeat Purchase Rate], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), Actual - Anterior )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: 3d955405-ef6c-4ed6-be41-8d682fc916ef
+
+	/// Average revenue per customer, year to last sale date vs the same period of the prior year.
+	measure 'Var Revenue per Customer vs PY %' =
+			VAR UltimaFecha = CALCULATE ( MAX ( Ventas[Fecha] ) )
+			VAR Inicio = DATE ( YEAR ( UltimaFecha ), 1, 1 )
+			VAR Actual = CALCULATE ( [Average Revenue per Customer], DATESBETWEEN ( Calendario[Fecha], Inicio, UltimaFecha ) )
+			VAR Anterior = CALCULATE ( [Average Revenue per Customer], DATESBETWEEN ( Calendario[Fecha], EDATE ( Inicio, -12 ), EDATE ( UltimaFecha, -12 ) ) )
+			RETURN
+			    IF ( NOT ISBLANK ( UltimaFecha ) && NOT ISBLANK ( Anterior ), DIVIDE ( Actual - Anterior, Anterior ) )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: e1ac7526-5be7-435a-a372-9622e710c083
+
+	/// Card footer: arrow and % change of Active Customers vs the same period of the prior year.
+	measure 'Text Var Active Customers' =
+			VAR v = [Var Active Customers vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Customers\Labels
+		lineageTag: 694655e4-4502-40e9-99c5-652a163f0f19
+
+	/// Card footer: arrow and % change of New Customers vs the same period of the prior year.
+	measure 'Text Var New Customers' =
+			VAR v = [Var New Customers vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Customers\Labels
+		lineageTag: c25009c5-c261-4f0a-8027-4512d95b09bc
+
+	/// Card footer: arrow and change in percentage points of Repeat Purchase Rate vs the same period of the prior year.
+	measure 'Text Var Repeat Rate' =
+			VAR v = [Var Repeat Rate vs PY pp]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ) * 100, "0.0", "en-US" ) & " pts vs PY" )
+		displayFolder: Customers\Labels
+		lineageTag: 0c231883-fb81-4878-bb3c-22272cc6b90f
+
+	/// Card footer: arrow and % change of Average Revenue per Customer vs the same period of the prior year.
+	measure 'Text Var Revenue per Customer' =
+			VAR v = [Var Revenue per Customer vs PY %]
+			RETURN IF ( ISBLANK ( v ), "No PY data", IF ( v >= 0, UNICHAR ( 9650 ), UNICHAR ( 9660 ) ) & " " & FORMAT ( ABS ( v ), "0.0%", "en-US" ) & " vs PY" )
+		displayFolder: Customers\Labels
+		lineageTag: 431f1352-2072-49d8-8800-789e20fc828b
+
+	/// Reference date for RFM: the end of the selected period, capped at the last sale date in the data.
+	measure 'RFM As Of Date' =
+			VAR SelEnd = MAX ( Calendario[Fecha] )
+			VAR LastSale = CALCULATE ( MAX ( Ventas[Fecha] ), REMOVEFILTERS () )
+			RETURN IF ( NOT ISBLANK ( SelEnd ), MIN ( SelEnd, LastSale ) )
+		formatString: mmm d, yyyy
+		displayFolder: Customers\RFM
+		lineageTag: 03e8f1e3-d552-4181-9abc-e08d00646fc7
+
+	/// Customers in the RFM segment on the axis (all segments at total level). Scoring universe: every customer with a purchase up to RFM As Of Date (date and channel filters apply; customer filters do not, so a customer's segment never depends on which customers are on screen). Recency = days since last purchase, Frequency = distinct orders, Monetary = Total Sales, each scored 1-5 by quintile. Champions R>=4 & avg(F,M)>=4; Loyal R>=3 & avg>=3; Potential R>=3; At Risk avg>=3; Lost otherwise. Only customers in the current customer filter are counted.
+	measure 'RFM Customers' =
+			VAR AsOf = [RFM As Of Date]
+			VAR InContext = VALUES ( Clientes[ClienteID] )
+			VAR Base =
+			    FILTER (
+			        CALCULATETABLE (
+			            ADDCOLUMNS (
+			                VALUES ( Ventas[ClienteID] ),
+			                "@rec", DATEDIFF ( CALCULATE ( MAX ( Ventas[Fecha] ) ), AsOf, DAY ),
+			                "@frq", CALCULATE ( DISTINCTCOUNT ( Ventas[Folio] ) ),
+			                "@mon", [Ventas Totales]
+			            ),
+			            REMOVEFILTERS ( Calendario ),
+			            Calendario[Fecha] <= AsOf,
+			            REMOVEFILTERS ( Clientes )
+			        ),
+			        NOT ISBLANK ( [@frq] )
+			    )
+			VAR r1 = PERCENTILEX.INC ( Base, [@rec], 0.2 )
+			VAR r2 = PERCENTILEX.INC ( Base, [@rec], 0.4 )
+			VAR r3 = PERCENTILEX.INC ( Base, [@rec], 0.6 )
+			VAR r4 = PERCENTILEX.INC ( Base, [@rec], 0.8 )
+			VAR f1 = PERCENTILEX.INC ( Base, [@frq], 0.2 )
+			VAR f2 = PERCENTILEX.INC ( Base, [@frq], 0.4 )
+			VAR f3 = PERCENTILEX.INC ( Base, [@frq], 0.6 )
+			VAR f4 = PERCENTILEX.INC ( Base, [@frq], 0.8 )
+			VAR m1 = PERCENTILEX.INC ( Base, [@mon], 0.2 )
+			VAR m2 = PERCENTILEX.INC ( Base, [@mon], 0.4 )
+			VAR m3 = PERCENTILEX.INC ( Base, [@mon], 0.6 )
+			VAR m4 = PERCENTILEX.INC ( Base, [@mon], 0.8 )
+			VAR Scored =
+			    ADDCOLUMNS (
+			        Base,
+			        "@R", SWITCH ( TRUE (), [@rec] <= r1, 5, [@rec] <= r2, 4, [@rec] <= r3, 3, [@rec] <= r4, 2, 1 ),
+			        "@F", SWITCH ( TRUE (), [@frq] <= f1, 1, [@frq] <= f2, 2, [@frq] <= f3, 3, [@frq] <= f4, 4, 5 ),
+			        "@M", SWITCH ( TRUE (), [@mon] <= m1, 1, [@mon] <= m2, 2, [@mon] <= m3, 3, [@mon] <= m4, 4, 5 )
+			    )
+			VAR Segmented =
+			    FILTER (
+			        ADDCOLUMNS (
+			            Scored,
+			            "@Seg",
+			                VAR FM = ( [@F] + [@M] ) / 2
+			                RETURN
+			                    SWITCH ( TRUE (), [@R] >= 4 && FM >= 4, "Champions", [@R] >= 3 && FM >= 3, "Loyal", [@R] >= 3, "Potential", FM >= 3, "At Risk", "Lost" )
+			        ),
+			        Ventas[ClienteID] IN InContext
+			    )
+			VAR Seg = SELECTEDVALUE ( 'RFM Segment'[Segment] )
+			VAR Total = COUNTROWS ( Segmented )
+			RETURN
+			    IF ( Total > 0, IF ( ISBLANK ( Seg ), Total, COUNTROWS ( FILTER ( Segmented, [@Seg] = Seg ) ) + 0 ) )
+		formatString: #,0
+		displayFolder: Customers\RFM
+		lineageTag: f750e985-e229-4a3f-b5d9-362bb82a8799
+
+	/// Total Sales in the current selection from customers in the RFM segment on the axis. Scoring: see RFM Customers.
+	measure 'RFM Sales' =
+			VAR AsOf = [RFM As Of Date]
+			VAR Base =
+			    FILTER (
+			        CALCULATETABLE (
+			            ADDCOLUMNS (
+			                VALUES ( Ventas[ClienteID] ),
+			                "@rec", DATEDIFF ( CALCULATE ( MAX ( Ventas[Fecha] ) ), AsOf, DAY ),
+			                "@frq", CALCULATE ( DISTINCTCOUNT ( Ventas[Folio] ) ),
+			                "@mon", [Ventas Totales]
+			            ),
+			            REMOVEFILTERS ( Calendario ),
+			            Calendario[Fecha] <= AsOf,
+			            REMOVEFILTERS ( Clientes )
+			        ),
+			        NOT ISBLANK ( [@frq] )
+			    )
+			VAR r1 = PERCENTILEX.INC ( Base, [@rec], 0.2 )
+			VAR r2 = PERCENTILEX.INC ( Base, [@rec], 0.4 )
+			VAR r3 = PERCENTILEX.INC ( Base, [@rec], 0.6 )
+			VAR r4 = PERCENTILEX.INC ( Base, [@rec], 0.8 )
+			VAR f1 = PERCENTILEX.INC ( Base, [@frq], 0.2 )
+			VAR f2 = PERCENTILEX.INC ( Base, [@frq], 0.4 )
+			VAR f3 = PERCENTILEX.INC ( Base, [@frq], 0.6 )
+			VAR f4 = PERCENTILEX.INC ( Base, [@frq], 0.8 )
+			VAR m1 = PERCENTILEX.INC ( Base, [@mon], 0.2 )
+			VAR m2 = PERCENTILEX.INC ( Base, [@mon], 0.4 )
+			VAR m3 = PERCENTILEX.INC ( Base, [@mon], 0.6 )
+			VAR m4 = PERCENTILEX.INC ( Base, [@mon], 0.8 )
+			VAR Scored =
+			    ADDCOLUMNS (
+			        Base,
+			        "@R", SWITCH ( TRUE (), [@rec] <= r1, 5, [@rec] <= r2, 4, [@rec] <= r3, 3, [@rec] <= r4, 2, 1 ),
+			        "@F", SWITCH ( TRUE (), [@frq] <= f1, 1, [@frq] <= f2, 2, [@frq] <= f3, 3, [@frq] <= f4, 4, 5 ),
+			        "@M", SWITCH ( TRUE (), [@mon] <= m1, 1, [@mon] <= m2, 2, [@mon] <= m3, 3, [@mon] <= m4, 4, 5 )
+			    )
+			VAR Segmented =
+			    ADDCOLUMNS (
+			        Scored,
+			        "@Seg",
+			            VAR FM = ( [@F] + [@M] ) / 2
+			            RETURN
+			                SWITCH ( TRUE (), [@R] >= 4 && FM >= 4, "Champions", [@R] >= 3 && FM >= 3, "Loyal", [@R] >= 3, "Potential", FM >= 3, "At Risk", "Lost" )
+			    )
+			VAR Seg = SELECTEDVALUE ( 'RFM Segment'[Segment] )
+			VAR Ids = SELECTCOLUMNS ( FILTER ( Segmented, ISBLANK ( Seg ) || [@Seg] = Seg ), "ClienteID", Ventas[ClienteID] )
+			RETURN
+			    IF ( COUNTROWS ( Segmented ) > 0, CALCULATE ( [Ventas Totales], TREATAS ( Ids, Ventas[ClienteID] ) ) + 0 )
+		displayFolder: Customers\RFM
+		lineageTag: c787ced5-5f7c-49b3-a474-6c57e4675947
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// RFM segment of the single customer in context (blank otherwise). Scored against all customers, so visual filters such as Top N do not change it. Same rules as RFM Customers.
+	measure 'Customer Segment' =
+			VAR CustId = SELECTEDVALUE ( Clientes[ClienteID] )
+			VAR AsOf = [RFM As Of Date]
+			VAR Base =
+			    FILTER (
+			        CALCULATETABLE (
+			            ADDCOLUMNS (
+			                VALUES ( Ventas[ClienteID] ),
+			                "@rec", DATEDIFF ( CALCULATE ( MAX ( Ventas[Fecha] ) ), AsOf, DAY ),
+			                "@frq", CALCULATE ( DISTINCTCOUNT ( Ventas[Folio] ) ),
+			                "@mon", [Ventas Totales]
+			            ),
+			            REMOVEFILTERS ( Calendario ),
+			            Calendario[Fecha] <= AsOf,
+			            REMOVEFILTERS ( Clientes )
+			        ),
+			        NOT ISBLANK ( [@frq] )
+			    )
+			VAR r1 = PERCENTILEX.INC ( Base, [@rec], 0.2 )
+			VAR r2 = PERCENTILEX.INC ( Base, [@rec], 0.4 )
+			VAR r3 = PERCENTILEX.INC ( Base, [@rec], 0.6 )
+			VAR r4 = PERCENTILEX.INC ( Base, [@rec], 0.8 )
+			VAR f1 = PERCENTILEX.INC ( Base, [@frq], 0.2 )
+			VAR f2 = PERCENTILEX.INC ( Base, [@frq], 0.4 )
+			VAR f3 = PERCENTILEX.INC ( Base, [@frq], 0.6 )
+			VAR f4 = PERCENTILEX.INC ( Base, [@frq], 0.8 )
+			VAR m1 = PERCENTILEX.INC ( Base, [@mon], 0.2 )
+			VAR m2 = PERCENTILEX.INC ( Base, [@mon], 0.4 )
+			VAR m3 = PERCENTILEX.INC ( Base, [@mon], 0.6 )
+			VAR m4 = PERCENTILEX.INC ( Base, [@mon], 0.8 )
+			VAR Mine = FILTER ( Base, Ventas[ClienteID] = CustId )
+			VAR RScore = MAXX ( Mine, SWITCH ( TRUE (), [@rec] <= r1, 5, [@rec] <= r2, 4, [@rec] <= r3, 3, [@rec] <= r4, 2, 1 ) )
+			VAR FScore = MAXX ( Mine, SWITCH ( TRUE (), [@frq] <= f1, 1, [@frq] <= f2, 2, [@frq] <= f3, 3, [@frq] <= f4, 4, 5 ) )
+			VAR MScore = MAXX ( Mine, SWITCH ( TRUE (), [@mon] <= m1, 1, [@mon] <= m2, 2, [@mon] <= m3, 3, [@mon] <= m4, 4, 5 ) )
+			VAR FM = ( FScore + MScore ) / 2
+			RETURN
+			    IF (
+			        NOT ISBLANK ( CustId ) && NOT ISBLANK ( RScore ),
+			        SWITCH ( TRUE (), RScore >= 4 && FM >= 4, "Champions", RScore >= 3 && FM >= 3, "Loyal", RScore >= 3, "Potential", FM >= 3, "At Risk", "Lost" )
+			    )
+		displayFolder: Customers\RFM
+		lineageTag: 32d9a18b-ad7a-4566-aa89-6b4414d7ec92
+
+	/// Share of RFM customers in the segment on the axis.
+	measure 'RFM Customer Share %' = DIVIDE ( [RFM Customers], CALCULATE ( [RFM Customers], REMOVEFILTERS ( 'RFM Segment' ) ) )
+		formatString: 0%
+		displayFolder: Customers\RFM
+		lineageTag: 07339d69-b37f-4e63-9875-c6471a54ee5f
+
+	/// Share of Total Sales in the selection that comes from the segment on the axis.
+	measure 'RFM Sales Share %' = DIVIDE ( [RFM Sales], CALCULATE ( [RFM Sales], REMOVEFILTERS ( 'RFM Segment' ) ) )
+		formatString: 0%
+		displayFolder: Customers\RFM
+		lineageTag: 04648cb7-0acd-453c-8ac0-fef0aaafa78a
+
+	/// Days from the customer's last purchase (up to RFM As Of Date) to RFM As Of Date.
+	measure 'Days Since Last Purchase' =
+			VAR AsOf = [RFM As Of Date]
+			VAR LastBuy = CALCULATE ( MAX ( Ventas[Fecha] ), REMOVEFILTERS ( Calendario ), Calendario[Fecha] <= AsOf )
+			RETURN IF ( NOT ISBLANK ( LastBuy ), DATEDIFF ( LastBuy, AsOf, DAY ) )
+		formatString: #,0
+		displayFolder: Customers\RFM
+		lineageTag: cc78647e-bc10-4699-a59d-56ca6d97b840
+
+	/// Active customers whose first purchase was before the dates in context (Active Customers minus New Customers).
+	measure 'Returning Customers' = IF ( [Active Customers] > 0, [Active Customers] - [New Customers] )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 62a4417a-b866-4b68-9bc1-339c02e73f59
+
+	/// Font color for Customer Segment: red for At Risk and Lost, default text color otherwise.
+	measure 'Segment Font Color' = IF ( [Customer Segment] IN { "At Risk", "Lost" }, "#B91C1C", "#0F172A" )
+		displayFolder: Formato
+		lineageTag: 6cd40b1f-80ee-4fd4-9098-f5d893e17b00
+
+	/// Rule of the RFM segment on the axis ('RFM Segment'[Definition]); shown in the RFM chart tooltip.
+	measure 'Segment Definition' = SELECTEDVALUE ( 'RFM Segment'[Definition] )
+		displayFolder: Customers\Labels
+		lineageTag: 8288a0b7-36a9-4243-b137-fdf9a280a8ad
+
+	/// Header subtitle of the Customers page: comparison period and the RFM reference date.
+	measure 'Customers Subtitle' = [Periodo Comparación] & " vs. the same period of the prior year (PY) " & UNICHAR ( 183 ) & " RFM as of " & FORMAT ( [RFM As Of Date], "mmm d, yyyy", "en-US" )
+		displayFolder: Customers\Labels
+		lineageTag: b85a118c-1674-4ed9-a100-87842fed2b3b
+
+	/// Subtitle of the Sales by Type chart: Wholesale share of total sales in the selection.
+	measure 'Customer Type Subtitle' =
+			VAR SalesShare = DIVIDE ( CALCULATE ( [Ventas Totales], Clientes[Tipo] = "Wholesale" ), CALCULATE ( [Ventas Totales], REMOVEFILTERS ( Clientes[Tipo] ) ) )
+			RETURN "Wholesale = " & FORMAT ( SalesShare, "0%", "en-US" ) & " of sales"
+		displayFolder: Customers\Labels
+		lineageTag: 18980db6-d44e-43ee-bdd4-6f28cbb2f0b2
+
+	/// Latest inventory count date (Inventario[FechaCorte]). All inventory measures use this snapshot.
+	measure 'Inventory Snapshot Date' = CALCULATE ( MAX ( Inventario[FechaCorte] ), REMOVEFILTERS () )
+		formatString: mmm d, yyyy
+		displayFolder: Inventory
+		lineageTag: 8816a1c7-863f-4d06-9f58-70c34ba1a470
+
+	/// Units in stock at the latest snapshot.
+	measure 'Stock on Hand' =
+			VAR Snap = [Inventory Snapshot Date]
+			RETURN CALCULATE ( SUM ( Inventario[Existencia] ), Inventario[FechaCorte] = Snap )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: 721005dc-30f7-4b43-a1c2-48b5d5518c3b
+
+	/// Minimum stock level (Inventario[StockMinimo]) at the latest snapshot.
+	measure 'Minimum Stock' =
+			VAR Snap = [Inventory Snapshot Date]
+			RETURN CALCULATE ( SUM ( Inventario[StockMinimo] ), Inventario[FechaCorte] = Snap )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: 7335ae9b-1a0d-4394-9e01-e604ae5e4616
+
+	/// Stock on hand at the latest snapshot valued at unit cost (Productos[CostoUnitario]).
+	measure 'Inventory Value' =
+			VAR Snap = [Inventory Snapshot Date]
+			RETURN CALCULATE ( SUMX ( Inventario, Inventario[Existencia] * RELATED ( Productos[CostoUnitario] ) ), Inventario[FechaCorte] = Snap )
+		displayFolder: Inventory
+		lineageTag: 76622679-8c6d-44b1-9f8f-712d1aa81eb2
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Average units sold per day in the 90 days ending on the inventory snapshot date, all channels. Ignores the Year and Channel slicers because stock serves every channel.
+	measure 'Avg Daily Units (90d)' =
+			VAR Snap = [Inventory Snapshot Date]
+			VAR Units90 =
+			    CALCULATE (
+			        [Unidades],
+			        REMOVEFILTERS ( Calendario ),
+			        REMOVEFILTERS ( Ventas[Canal] ),
+			        REMOVEFILTERS ( Clientes ),
+			        DATESBETWEEN ( Calendario[Fecha], Snap - 89, Snap )
+			    )
+			RETURN DIVIDE ( Units90, 90 )
+		formatString: #,0.00
+		displayFolder: Inventory
+		lineageTag: 11bfe0c5-141f-45a9-8ba7-99b14c44e59c
+
+	/// Stock on Hand divided by Avg Daily Units (90d). Blank when there was no demand in the last 90 days.
+	measure 'Days of Supply' =
+			VAR Stock = [Stock on Hand]
+			VAR Daily = [Avg Daily Units (90d)]
+			RETURN IF ( NOT ISBLANK ( Stock ) && Daily > 0, DIVIDE ( Stock, Daily ) )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: aa5335c7-0e22-4191-9c22-5fc07106271b
+
+	/// Status of a single product, checked in this order: Out of stock (stock <= 0); Reorder now (stock < minimum, or under 30 days of supply); Overstock (more than 120 days of supply, or stock with no demand in 90 days); otherwise Healthy. Blank for more than one product.
+	measure 'Inventory Status' =
+			IF (
+			    HASONEVALUE ( Productos[ProductoID] ),
+			    VAR Stock = [Stock on Hand]
+			    VAR MinStock = [Minimum Stock]
+			    VAR Daily = [Avg Daily Units (90d)]
+			    VAR Dos = [Days of Supply]
+			    RETURN
+			        SWITCH (
+			            TRUE (),
+			            ISBLANK ( Stock ) || Stock <= 0, "Out of stock",
+			            Stock < MinStock || ( NOT ISBLANK ( Dos ) && Dos < 30 ), "Reorder now",
+			            Daily = 0 || Dos > 120, "Overstock",
+			            "Healthy"
+			        )
+			)
+		displayFolder: Inventory
+		lineageTag: 324159fe-1136-4821-8444-dcf1dac233ab
+
+	/// Products whose stock on hand is below their minimum (includes out-of-stock products).
+	measure 'Products Below Minimum' = COUNTROWS ( FILTER ( VALUES ( Productos[ProductoID] ), [Stock on Hand] < [Minimum Stock] || ISBLANK ( [Stock on Hand] ) ) ) + 0
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: df6879ae-d6b9-4f44-bf9c-56b811d25ab4
+
+	/// Cost value of the units above 120 days of supply, for products in Overstock status (all stock when there was no demand in 90 days).
+	measure 'Overstock Value' =
+			SUMX (
+			    VALUES ( Productos[ProductoID] ),
+			    IF (
+			        [Inventory Status] = "Overstock",
+			        VAR Excess = [Stock on Hand] - 120 * [Avg Daily Units (90d)]
+			        RETURN MAX ( 0, Excess ) * CALCULATE ( MAX ( Productos[CostoUnitario] ) )
+			    )
+			) + 0
+		displayFolder: Inventory
+		lineageTag: 1dff5992-aa0c-45fd-8f66-af01a2b812f9
+
+		formatStringDefinition =
+				VAR v = ABS ( SELECTEDMEASURE () )
+				RETURN SWITCH ( TRUE (), v >= 1000000, "$#,0,,.00\M", v >= 10000, "$#,0,.0\K", "$#,##0" )
+
+	/// Units to order so stock covers 60 days of demand at Avg Daily Units (90d), and never ends below the minimum: MAX(60 x daily units rounded up, minimum) - stock, floored at 0. Summed across products at total level.
+	measure 'Suggested Reorder Qty (60d)' =
+			SUMX (
+			    VALUES ( Productos[ProductoID] ),
+			    VAR Target = MAX ( ROUNDUP ( 60 * [Avg Daily Units (90d)], 0 ), [Minimum Stock] )
+			    RETURN MAX ( 0, Target - [Stock on Hand] )
+			)
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: fc6005ae-e269-425f-bd60-0d9651586270
+
+	/// Text color for the inventory status: red for Out of stock and Reorder now, gray for Overstock, green for Healthy.
+	measure 'Status Font Color' = SWITCH ( SELECTEDVALUE ( Productos[Stock Status] ), "Out of stock", "#B91C1C", "Reorder now", "#B91C1C", "Overstock", "#64748B", "Healthy", "#15803D" )
+		displayFolder: Formato
+		lineageTag: 676d0b0a-0488-448e-90a7-e458daae5ea5
+
+	/// Bar color for the status on the axis of the Products by Status chart.
+	measure 'Status Bar Color' = SELECTEDVALUE ( 'Inventory Status'[Color] )
+		displayFolder: Formato
+		lineageTag: cf41880c-c028-43e6-8900-9e4d12aba916
+
+	/// Number of products in the inventory status on the axis ('Inventory Status' table); 0 when none.
+	measure 'Products in Status' =
+			VAR St = SELECTEDVALUE ( 'Inventory Status'[Status] )
+			RETURN IF ( ISBLANK ( St ), COUNTROWS ( Productos ), COUNTROWS ( FILTER ( Productos, Productos[Stock Status] = St ) ) + 0 )
+		formatString: #,0
+		displayFolder: Inventory
+		lineageTag: facc4933-6a11-4741-8e86-549fa90bc5ed
+
+	/// Header subtitle of the Inventory page: snapshot date and how demand is measured.
+	measure 'Inventory Subtitle' = "Stock as of " & FORMAT ( [Inventory Snapshot Date], "mmm d, yyyy", "en-US" ) & " " & UNICHAR ( 183 ) & " demand = average daily units in the last 90 days, all channels"
+		displayFolder: Inventory\Labels
+		lineageTag: 6d426043-f6fd-4bce-8ce2-21c4d7887593
+
+	/// Card footer: units in stock and number of products.
+	measure 'Text Inventory Value' = FORMAT ( [Stock on Hand], "#,0", "en-US" ) & " units " & UNICHAR ( 183 ) & " " & FORMAT ( COUNTROWS ( Productos ), "#,0", "en-US" ) & " products"
+		displayFolder: Inventory\Labels
+		lineageTag: 882a7090-efb9-4190-8460-0dc659dce7e1
+
+	/// Card footer: average units sold per day over the last 90 days.
+	measure 'Text Days of Supply' = "at " & FORMAT ( [Avg Daily Units (90d)], "#,0.0", "en-US" ) & " units per day"
+		displayFolder: Inventory\Labels
+		lineageTag: f013fd57-b079-4dea-ac25-8792865e6091
+
+	/// Card footer: total number of products, for context.
+	measure 'Text Products Below Minimum' = "of " & FORMAT ( COUNTROWS ( Productos ), "#,0", "en-US" ) & " products"
+		displayFolder: Inventory\Labels
+		lineageTag: 5b523500-874d-4122-bdf2-d2e0a0060dae
+
+	/// Card footer: Overstock Value as a share of Inventory Value.
+	measure 'Text Overstock Value' = FORMAT ( DIVIDE ( [Overstock Value], [Inventory Value] ), "0%", "en-US" ) & " of inventory value"
+		displayFolder: Inventory\Labels
+		lineageTag: af21270d-e0fc-42ad-9c80-efcee510a5e5
+
+	/// One-line definition shown in the Total Sales KPI card tooltip.
+	measure 'Def Total Sales' = "Quantity × unit price on every order line, before channel commissions."
+		displayFolder: Definitions
+		lineageTag: e5a83f59-b997-4b4f-85a4-f88ef81db573
+
+	/// One-line definition shown in the Net Profit KPI card tooltip.
+	measure 'Def Net Profit' = "Total sales minus cost of goods minus channel commissions."
+		displayFolder: Definitions
+		lineageTag: 7753c0f9-46aa-4af8-8883-6a673a85d2bb
+
+	/// One-line definition shown in the Net Margin % KPI card tooltip.
+	measure 'Def Net Margin' = "Net profit as a share of total sales."
+		displayFolder: Definitions
+		lineageTag: 93a20b5d-7392-4861-a544-7a7277901ffd
+
+	/// One-line definition shown in the Average Order Value KPI card tooltip.
+	measure 'Def Average Order Value' = "Total sales divided by the number of distinct orders."
+		displayFolder: Definitions
+		lineageTag: 100a7f49-5bc0-4478-90b7-82bcc4b4fc53
+
+	/// One-line definition shown in the Units Sold KPI card tooltip.
+	measure 'Def Units Sold' = "Total quantity of items sold."
+		displayFolder: Definitions
+		lineageTag: 89ec3201-88c7-44de-8449-819f2dfef5ba
+
+	/// One-line definition shown in the Active Products KPI card tooltip.
+	measure 'Def Active Products' = "Distinct products with at least one sale in the period."
+		displayFolder: Definitions
+		lineageTag: 91557219-fa4e-45af-ab1a-358060b6ca15
+
+	/// One-line definition shown in the Average Selling Price KPI card tooltip.
+	measure 'Def Average Selling Price' = "Total sales divided by units sold."
+		displayFolder: Definitions
+		lineageTag: 60559896-aa79-4373-a437-770f279bb07a
+
+	/// One-line definition shown in the Gross Margin % KPI card tooltip.
+	measure 'Def Gross Margin' = "Total sales minus cost of goods, as a share of total sales (before commissions)."
+		displayFolder: Definitions
+		lineageTag: 3c88f1ec-d3bc-46a0-8e90-b96f1cd07114
+
+	/// One-line definition shown in the Active Customers KPI card tooltip.
+	measure 'Def Active Customers' = "Distinct customers with at least one purchase in the period."
+		displayFolder: Definitions
+		lineageTag: 941727b2-dc8f-4423-97b4-b57f11896015
+
+	/// One-line definition shown in the New Customers KPI card tooltip.
+	measure 'Def New Customers' = "Customers whose first-ever purchase falls in the period."
+		displayFolder: Definitions
+		lineageTag: 9633bde9-fe20-49a2-acc2-4804c2fbbb4e
+
+	/// One-line definition shown in the Repeat Purchase Rate KPI card tooltip.
+	measure 'Def Repeat Purchase Rate' = "Share of active customers with two or more orders in the period."
+		displayFolder: Definitions
+		lineageTag: 427ea39b-84d4-42ca-bdcf-57d43e344205
+
+	/// One-line definition shown in the Avg Revenue per Customer KPI card tooltip.
+	measure 'Def Revenue per Customer' = "Total sales divided by active customers."
+		displayFolder: Definitions
+		lineageTag: 64b74b70-c670-430d-b3e3-63f0aa19fe04
+
+	/// One-line definition shown in the Inventory Value KPI card tooltip.
+	measure 'Def Inventory Value' = "Units in stock at the latest count × unit cost."
+		displayFolder: Definitions
+		lineageTag: 82585079-ea8c-4c7f-9cb2-9154aeb2e314
+
+	/// One-line definition shown in the Days of Supply KPI card tooltip.
+	measure 'Def Days of Supply' = "Units in stock divided by average daily units sold in the last 90 days."
+		displayFolder: Definitions
+		lineageTag: d84cf5b0-1c6b-4397-a0cb-3b459e5e2bb7
+
+	/// One-line definition shown in the Products Below Minimum KPI card tooltip.
+	measure 'Def Products Below Minimum' = "Products whose stock is under their minimum level."
+		displayFolder: Definitions
+		lineageTag: 590d5446-575a-45eb-bd18-215fa2a4421e
+
+	/// One-line definition shown in the Overstock Value KPI card tooltip.
+	measure 'Def Overstock Value' = "Cost of the units above 120 days of supply."
+		displayFolder: Definitions
+		lineageTag: 63a2cc93-5735-40ea-8496-2cc2e6e67fc8
+
+	/// Rule of the inventory status on the axis; shown in the Products by Status chart tooltip.
+	measure 'Status Definition' =
+			SWITCH (
+			    SELECTEDVALUE ( 'Inventory Status'[Status] ),
+			    "Out of stock", "Stock is zero or below.",
+			    "Reorder now", "Stock below minimum, or under 30 days of supply.",
+			    "Healthy", "At or above minimum, with 30 to 120 days of supply.",
+			    "Overstock", "More than 120 days of supply."
+			)
+		displayFolder: Inventory\Labels
+		lineageTag: ef2c53b4-8764-49ac-b834-048b41df5384
+
+	/// Simple average of the gross margin % of every product in the current filter. Ignores the product on the axis and the Top N visual filter, so it compares each product against all products under the current slicers.
+	measure 'Avg Product Margin' =
+			CALCULATE (
+			    AVERAGEX ( VALUES ( Productos[Producto] ), [Margen %] ),
+			    REMOVEFILTERS ( Productos[Producto] )
+			)
+		formatString: 0.0%
+		displayFolder: Rentabilidad
+		lineageTag: 3f1c7a52-8d0e-4b6a-9e21-5c7d4a9b0e11
+
+	/// Bar color for the Summary Top 10 chart: dark blue when the product's gross margin is above Avg Product Margin, light blue otherwise.
+	measure 'Top Products Bar Color' = IF ( [Margen %] > [Avg Product Margin], "#1D4ED8", "#93C5FD" )
+		displayFolder: Formato
+		lineageTag: 8b2e4d61-0f3a-4c79-a5d8-2e9f6b1c7a42
+
+	/// Subtitle of the Summary Top 10 chart, with the current average product margin used for highlighting.
+	measure 'Top Products Subtitle' = "Label = gross margin % " & UNICHAR ( 183 ) & " dark blue = above " & FORMAT ( [Avg Product Margin], "0.0%", "en-US" ) & " avg"
+		displayFolder: Summary\Labels
+		lineageTag: c4d9a2e7-5b16-4f80-9c3e-7a1b8d2f6e53
+
+	/// Extra note in the New Customers card tooltip explaining why 2025 counts every customer as new.
+	measure 'Note New Customers' = "2025 is the first year of data, so all its customers count as new."
+		displayFolder: Definitions
+		lineageTag: e7a5b3c1-2d4f-4e96-8b0a-9c6d1f3e5a74
+
+	column Columna
+		isHidden
+		lineageTag: 6b211b1a-9f48-40b1-a649-9f23e7e153fa
+		isNameInferred
+		sourceColumn: [Columna]
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW("Columna", BLANK())
+
